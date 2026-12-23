@@ -11,7 +11,7 @@ default deploy path for every project (see the `project-stack` skill, "Hosting")
 - Tags: `sha-<commit>` (immutable) plus a moving tag (branch name by default).
 - Coolify runs a **Docker Image** app tracking the moving tag; the deploy call uses a
   **deploy-only** Coolify token stored as a branch-restricted environment secret.
-- Already-built commits are retagged with `crane`, never rebuilt.
+- Already-built commits are retagged with `docker buildx imagetools create`, never rebuilt.
 - Every build receives `GIT_SHA` (the commit being built; the rollback sha on a rollback). `GIT_BRANCH` is passed **only
   when `variant` equals the branch name**, i.e. when the image tag is already branch-specific; otherwise it is empty,
   because a commit built on one branch and promoted to another is retagged, not rebuilt, and a baked branch would go
