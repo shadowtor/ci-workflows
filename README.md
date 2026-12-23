@@ -20,6 +20,11 @@ default deploy path for every project (see the `project-stack` skill, "Hosting")
   sets `SOURCE_COMMIT=HEAD` and no `COOLIFY_BRANCH`. Treat an empty, `unknown` or `HEAD` value as absent.
 - `runs-on` (default `ubuntu-latest`) sets the runner label for all jobs, so a caller can build on a
   self-hosted runner. Callers should only use a self-hosted label on private repositories.
+- `build-only: true` pushes just the `sha-<commit>` tag. Use it to build while the tests run: one job calls the
+  workflow with `build-only`, and a second job that `needs` both the build and the tests calls it again without it.
+  The second call finds the image, retags it and deploys. A commit whose tests fail still leaves a sha-tagged image
+  behind, so only roll back to commits that were deployed.
+- `cache-mode` (default `max`): set `min` when saving the build cache takes longer than it saves.
 - Prune deletes only `sha-*`-only versions (newest 10 kept).
 - Docs-only pushes skip build and deploy: if every file changed since the previous
   push matches `skip-paths` (default `**/*.md`, `docs/**`, `.planning/**`, `.claude/**`),

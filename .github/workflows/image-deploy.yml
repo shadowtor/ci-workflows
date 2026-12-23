@@ -66,6 +66,18 @@ on:
           docs/**
           .planning/**
           .claude/**
+      build-only:
+        description: >-
+          Push only the immutable sha tag; no moving tag, deploy or prune. Lets a caller build while its tests
+          run, then call this workflow again without it: the image exists by then, so it is retagged and deployed.
+        type: boolean
+        default: false
+      cache-mode:
+        description: >-
+          BuildKit cache export mode. "max" caches every stage; "min" only the final image's layers, which is
+          faster to export when the build stage is large and changes on every commit.
+        type: string
+        default: max
       runs-on:
         description: Runner label for every job (e.g. a self-hosted label). Defaults to GitHub-hosted ubuntu-latest.
         type: string
@@ -175,16 +187,16 @@ jobs:
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
           tags: |
             ${{ inputs.image }}:${{ steps.meta.outputs.shatag }}
-            ${{ inputs.image }}:${{ steps.meta.outputs.tag }}
+            ${{ !inputs.build-only && format('{0}:{1}', inputs.image, steps.meta.outputs.tag) || '' }}
           secrets: |
             glitchtip_token=${{ secrets.BUILD_SECRET_GLITCHTIP_TOKEN }}
           cache-from: type=gha,scope=${{ inputs.image }}
-          cache-to: type=gha,mode=max,scope=${{ inputs.image }}
+          cache-to: type=gha,mode=${{ inputs.cache-mode }},scope=${{ inputs.image }}
       # crane adds a tag to the existing manifest; `imagetools create` would mint a new
       # index version that the prune job could later orphan.
-      - if: steps.exists.outputs.found == 'true'
+      - if: steps.exists.outputs.found == 'true' && !inputs.build-only
         uses: imjasonh/setup-crane@v0.7
-      - if: steps.exists.outputs.found == 'true'
+      - if: steps.exists.outputs.found == 'true' && !inputs.build-only
         env:
           IMAGE: ${{ inputs.image }}
           SHATAG: ${{ steps.meta.outputs.shatag }}
@@ -193,6 +205,7 @@ jobs:
 
   deploy:
     needs: image
+    if: ${{ !inputs.build-only }}
     runs-on: ${{ inputs.runs-on }}
     environment: ${{ inputs.environment }}
     steps:
@@ -212,7 +225,7 @@ jobs:
 
   prune:
     needs: [image, deploy]
-    if: ${{ always() && needs.image.result == 'success' }}
+    if: ${{ always() && needs.image.result == 'success' && !inputs.build-only }}
     runs-on: ${{ inputs.runs-on }}
     permissions:
       packages: write
