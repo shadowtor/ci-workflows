@@ -92,6 +92,10 @@ on:
       BUILD_SECRET_GLITCHTIP_TOKEN:
         description: Optional BuildKit secret (id glitchtip_token) for source-map upload; never an ARG or ENV
         required: false
+    outputs:
+      sha:
+        description: Commit whose image this run pushed. Empty when a docs-only push skipped the build.
+        value: ${{ jobs.image.outputs.sha }}
 
 jobs:
   # Docs-only pushes skip build and deploy. Rollbacks, manual runs, new branches and

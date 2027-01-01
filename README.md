@@ -30,6 +30,8 @@ default deploy path for every project (see the `project-stack` skill, "Hosting")
   push matches `skip-paths` (default `**/*.md`, `docs/**`, `.planning/**`, `.claude/**`),
   nothing runs. Rollbacks, manual runs and new branches always deploy. Set
   `skip-paths: ""` to always deploy, or pass your own list.
+- Output `sha`: the commit whose image was pushed, empty when the build was skipped. A skipped build still counts as
+  `success`, so a later job that pulls the image must also check `needs.<job>.outputs.sha != ''`.
 
 ### Caller example
 
